@@ -2,6 +2,8 @@
 
 🇫🇷 [Version française](README.fr.md)
 
+**Online:** <https://ariel-tchougang.github.io/quick-demo-cloudtrail-whodunit-visuals/> (GitHub Pages, the same page; it still works offline from a copy).
+
 **Budget:** 5 to 8 minutes (10 with the expert level). **The point:** *every API call leaves a
 trace: who, when, from where, what. CloudTrail names the credentials, not the person at the
 keyboard.*
