@@ -233,6 +233,11 @@ table { border-collapse: collapse; width: 100%; }
 .lesson p { font-size: 0.95rem; }
 .code { margin: 0; padding: 0.6rem; background: var(--panel-2); border: 1px solid var(--border); border-radius: 8px; font-size: 0.78rem; white-space: pre-wrap; overflow-wrap: anywhere; }
 .code .c { color: var(--muted); }
+/* A last card alone on its row takes the whole row (3-column layout only). */
+@media (min-width: 1101px) {
+  .lesson-grid > .lesson:last-child:nth-child(3n+1) { grid-column: 1 / -1; }
+  .lesson-grid > .lesson:last-child:nth-child(3n+1) .code { white-space: pre; overflow-x: auto; }
+}
 
 /* ---------- Narrow screens ---------- */
 @media (max-width: 1100px) {
