@@ -10,7 +10,9 @@ une trace : qui, quand, d'où, quoi. CloudTrail nomme les identifiants, pas la p
 Un bucket de production a disparu dans la nuit. La salle lit des enregistrements CloudTrail
 réalistes dans une page qui se comporte comme l'Event history de la console (un seul attribut de
 recherche à la fois), suit les indices, évite deux fausses pistes et désigne le coupable : qui, avec
-quelle clé d'accès, depuis quelle IP.
+quelle clé d'accès, depuis quelle IP. La révélation montre ensuite comment c'est devenu possible :
+une clé poussée dans un dépôt public, une quarantaine posée par AWS 10 secondes plus tard, et une
+administratrice qui l'a levée de bonne foi pour débloquer un collègue.
 
 Ni compte AWS, ni réseau, ni installation : une page statique qui s'ouvre par double-clic, hors
 ligne.
@@ -30,8 +32,8 @@ ligne.
 - **Débutants** (Cloud Practitioner, Technical Essentials, Security Essentials) : les indices
   guident, la salle ne fait que lire des champs et comparer.
 - **Technique** (Security Engineering, CloudOps, SysOps) : ajoutez le niveau expert (les appels IAM
-  sont dans us-east-1, les événements de données S3 n'existent qu'avec un trail, l'empreinte de la
-  clé).
+  sont dans us-east-1, où se trouvent la quarantaine et son retrait, les événements de données S3
+  n'existent qu'avec un trail, l'empreinte de la clé).
 
 ## Lancer la page
 
@@ -43,7 +45,7 @@ quel hébergement statique (GitHub Pages fonctionne tel quel).
 | `index.html#case` | 1. L'affaire : l'histoire et les suspects |
 | `index.html#history` | 2. Event history : l'enquête |
 | `index.html#accuse` | 3. Accusation : qui, quelle clé, quelle IP |
-| `index.html#reveal` | 4. Révélation : la nuit, étape par étape |
+| `index.html#reveal` | 4. Révélation : de la fuite au vol, étape par étape |
 | `index.html#lessons` | 5. Leçons : ce qui aurait changé l'histoire |
 | `?lang=fr` ou `?lang=en` | Force la langue (sinon celle mémorisée, puis celle du navigateur) |
 | `?theme=dark` ou `?theme=light` | Force le thème (sinon celui mémorisé, puis celui du système) |
@@ -60,8 +62,8 @@ courante, `H` affiche l'indice suivant sur la page Event history, `Début` revie
 2. Appuyez sur `R` sur chaque page, ou ouvrez `#case` et appuyez sur `R` : cela efface les preuves
    épinglées et toutes les pages.
 3. Copiez le dossier sur une clé USB, avec `fallback/` (captures de chaque page, EN et FR).
-4. Choisissez le niveau : débutants (indices 1 à 4) ou expert (indice 5, événements de données,
-   empreinte).
+4. Choisissez le niveau : débutants (indices 1 à 4) ou expert (indices 5 et 6, événements de
+   données, empreinte).
 
 ## Les pages
 
@@ -70,8 +72,8 @@ courante, `H` affiche l'indice suivant sur la page Event history, `Début` revie
 | 1 | L'affaire | 1 | Lire l'histoire ; présenter les quatre suspects | « CloudTrail est actif dans tout compte. Chaque enregistrement répond à quatre questions. » |
 | 2 | Event history ⭐ | 3-4 | Valeur = `DeleteBucket` → ouvrir les 3 lignes → cliquer sur `AKIAIOSFODNN7EXAMPLE` dans l'enregistrement | « Un attribut à la fois, comme la console. Quelle suppression est la nôtre ? Qui est `john`, vraiment ? » |
 | 3 | Accusation | 1 | Choisir qui, la clé, l'IP → Accuser | « Un rapport d'incident dit toujours : quelle identité, quels identifiants, d'où. » |
-| 4 | Révélation ⭐ | 2 | Étape suivante ×10, ou Lecture | « Qui suis-je, reconnaissance, élévation de privilèges refusée, filet de sécurité vérifié, suppression. 7 minutes 46 secondes. » |
-| 5 | Leçons | 1-2 | Lire une ou deux cartes | « Identifiants de courte durée, GuardDuty, événements de données, versioning, et le premier geste : couper la clé. » |
+| 4 | Révélation ⭐ | 2-3 | Étape suivante ×18, ou Lecture | Acte 1 : « La fuite, la quarantaine d'AWS en 10 secondes, un déblocage plein de bonnes intentions. » Acte 2 : « Qui suis-je, reconnaissance, élévation refusée, filet de sécurité vérifié, suppression. » |
+| 5 | Leçons | 1-2 | Lire une ou deux des 9 cartes | « `AWS Internal` veut dire qu'AWS a agi. Garder la quarantaine, couper la clé. Rôles, rotation, pas de secrets dans le code, MFA Delete. » |
 
 Ce que la salle voit sur la page Event history :
 
@@ -96,9 +98,23 @@ Toutes les heures sont en UTC, l'affichage par défaut de la console.
   cloudformation.amazonaws.com`, un autre bucket, un changement prévu). À 17 h 41, Maria appelle
   `DeleteBucket` sur `examplecorp-old-logs` : `BucketNotEmpty` (**fausse piste 2** : mauvais bucket,
   et l'appel a échoué). Elle pose ensuite une règle de cycle de vie pour le vider.
+- **Lundi soir, la fuite.**
+  - **18:02:05**, hors CloudTrail : John pousse son script `invoice-export` dans un dépôt public,
+    avec sa clé et `region = eu-west-1` dans `config.ini`.
+  - **18:02:15** : `AttachUserPolicy` pose `AWSCompromisedKeyQuarantineV3` sur `john`, dans
+    us-east-1. L'enregistrement nomme `john`, mais `invokedBy`, `sourceIPAddress` et `userAgent`
+    disent tous `AWS Internal` : c'est AWS qui a fait l'appel. L'alerte AWS Health, l'e-mail et le
+    dossier de support ne laissent aucune trace.
+  - **18 h 06** : la clé de John appelle `GetCallerIdentity` depuis `203.0.113.77`, sous Kali
+    Linux ; son `ListBuckets` est refusé par la quarantaine.
+  - **18 h 07** : à la même minute, au bureau, le script de John est refusé lui aussi.
+  - **18 h 30** : John appelle Maria. Elle liste ses politiques, en trouve une qu'elle ne connaît pas
+    et la retire (`DetachUserPolicy`, console, MFA) pour le débloquer, pas pour nuire. La politique
+    de quarantaine refuse `iam:DetachUserPolicy` : John n'aurait pas pu la retirer lui-même.
+  - Personne ne désactive ni ne remplace la clé. À 18 h 33, le script de John refonctionne.
 - **Toute la nuit.** Un rôle d'inventaire en lecture seule appelle des `Describe*` toutes les deux
   heures : l'activité nocturne seule ne prouve rien.
-- **Mardi 17 novembre, de 3 h 07 à 3 h 14.** La clé longue durée de John, depuis `203.0.113.77`,
+- **Mardi 17 novembre, de 3 h 07 à 3 h 14.** La clé longue durée de John, de retour depuis `203.0.113.77`,
   avec `aws-cli ... md/distrib#kali.2024` : `GetCallerIdentity`, `ListBuckets`,
   `ListAttachedUserPolicies` (us-east-1), `CreateUser` et `CreateAccessKey` refusés (us-east-1),
   `GetBucketVersioning`, puis `aws s3 rb --force` : `ListObjects`, deux `DeleteObjects` (1 248
@@ -108,9 +124,16 @@ Toutes les heures sont en UTC, l'affichage par défaut de la console.
 
 **Solution :** quelqu'un d'autre, avec la clé d'accès de John `AKIAIOSFODNN7EXAMPLE`, depuis
 `203.0.113.77`. L'enregistrement dit `userName: john` parce que CloudTrail journalise les
-**identifiants**. La preuve que ce n'est pas John : une autre IP, un autre système d'exploitation,
-pas de MFA, 3 h du matin, et un premier appel qui demande « à qui est cette clé ? ». Épilogue (hors
-CloudTrail) : la clé a fuité dans un fichier `.env` poussé dans un dépôt public.
+**identifiants**. Ce qui éloigne John :
+- la clé était publique depuis 18 h 02, et AWS l'a signalé 10 secondes plus tard ;
+- l'IP qui a supprimé le bucket a d'abord testé la clé quatre minutes après la fuite, à la minute
+  où John, au bureau, se faisait refuser l'accès avec la même clé ;
+- un autre système d'exploitation, pas de MFA, 3 h du matin, et des premiers appels qui demandent
+  « à qui est cette clé ? ».
+
+La réponse « John » compte comme **presque** : il a laissé fuir la clé, il est donc responsable,
+mais il n'était pas au clavier. Maria n'est pas coupable non plus, mais son inattention a ouvert la
+porte : elle a retiré une politique posée par `AWS Internal`, sans faire remplacer la clé.
 
 ## Parcours suggérés
 
@@ -118,7 +141,7 @@ CloudTrail) : la clé a fuité dans un fichier `.env` poussé dans un dépôt pu
 |---|---|
 | 5 min, débutants | 1 → 2 (indices 1 à 3, le formateur pilote) → 4 (Tout afficher) |
 | 8 min, débutants | 1 → 2 (la salle dicte les filtres, indices seulement si elle bloque) → 3 → 4 (Lecture) → 5 (une carte) |
-| 10 min, technique | Idem, plus l'indice 5 (us-east-1), l'interrupteur des événements de données et l'empreinte de la clé |
+| 10 min, technique | Idem, plus les indices 5 et 6 (us-east-1 : la quarantaine et qui l'a retirée), l'interrupteur des événements de données et l'empreinte de la clé |
 | Écran d'attente | `index.html?auto=1` avant le début de la session |
 
 Minute par minute, créneau de 8 minutes :
@@ -133,12 +156,17 @@ Minute par minute, créneau de 8 minutes :
 4. **3:00 La vraie suppression.** Ouvrez la ligne de 3 h 14. « C'est écrit `john`. Affaire classée ? »
    Montrez `accessKeyId`, `sourceIPAddress`, `userAgent`.
 5. **4:00 Pivot.** Cliquez sur la clé d'accès dans l'enregistrement : l'empreinte montre deux lieux
-   pour une même clé. Lundi, bureau, Windows. Mardi 3 h, `203.0.113.77`, Kali Linux.
+   pour une même clé. Le bureau, sous Windows. `203.0.113.77`, sous Kali Linux, de **lundi 18 h 06**
+   à mardi 3 h. « Que s'est-il passé lundi à 18 h 06 ? »
 6. **5:00 Accusation.** La salle vote. Choisissez « Quelqu'un d'autre, avec la clé d'accès de John »,
    la clé, l'IP. Accusez.
-7. **6:00 Révélation.** Jouez la nuit. Arrêtez-vous sur `CreateUser` refusé (« le moindre privilège
-   nous a sauvés ici ») et sur les événements de données (« on ne les voit qu'avec un trail »).
-8. **7:30 Leçons.** Une carte : « Pas de clés longue durée », puis le message.
+7. **6:00 Révélation.** Acte 1 : arrêtez-vous sur `AttachUserPolicy` (« c'est écrit `john` ;
+   lisez maintenant `sourceIPAddress` ») et sur le `DetachUserPolicy` de Maria (« pour le
+   débloquer, pas pour nuire »). Acte 2 : arrêtez-vous sur `CreateUser` refusé (« le moindre
+   privilège nous a sauvés ici ») et sur les événements de données (« on ne les voit qu'avec un
+   trail »).
+8. **7:30 Leçons.** Une carte : « `AWS Internal` » ou « Garder la quarantaine, couper la clé », puis
+   le message.
 
 Ordre de coupe si le temps manque : les leçons (dites le message à voix haute), puis l'accusation
 (passez directement à la révélation), puis les fausses pistes (n'ouvrez que la ligne de 3 h 14).
@@ -161,7 +189,7 @@ powershell -ExecutionPolicy Bypass -File .\make-fallback.ps1
 
 | Dans l'animation | En réalité |
 |---|---|
-| 34 événements de gestion dans eu-west-1, 3 dans us-east-1, 3 lignes d'événements de données | Des milliers d'événements par jour dans un vrai compte ; mêmes champs, mêmes règles de recherche |
+| 38 événements de gestion dans eu-west-1, 6 dans us-east-1, 3 lignes d'événements de données | Des milliers d'événements par jour dans un vrai compte ; mêmes champs, mêmes règles de recherche |
 | Noms des champs et structure des enregistrements | Vérifiés dans les références « record contents » et « userIdentity » de CloudTrail (`eventVersion` 1.11 est la version actuelle ; les enregistrements S3 utilisent ici 1.10) |
 | Un attribut de recherche à la fois, 90 jours, événements de gestion seulement, UTC par défaut | Comme documenté pour Event history et `LookupEvents` |
 | Une liste de valeurs pour l'attribut de recherche | La console demande de saisir la valeur |
@@ -170,7 +198,11 @@ powershell -ExecutionPolicy Bypass -File .\make-fallback.ps1
 | `ConsoleLogin` affiché dans eu-west-1 | La Région d'un événement de connexion dépend du point de connexion utilisé |
 | Une ligne `DeleteObjects` avec « ×1000 » | La documentation dit qu'une suppression multiple est journalisée comme un événement `DeleteObjects` plus un événement `DeleteObject` par objet |
 | `BucketNotEmpty` pour un bucket non vide | Le code d'erreur S3 de ce cas ; son message exact n'a pas été confirmé dans la documentation |
-| Les messages `AccessDenied` et le user agent de la console S3 | Écrits au format habituel ; pas cités de la documentation |
+| Les messages `AccessDenied` (`Access Denied` pour S3) et le user agent de la console S3 | Écrits au format habituel ; pas cités de la documentation |
+| L'enregistrement de la quarantaine (`AttachUserPolicy`, `AWS Internal`, clé temporaire, sans MFA, sans `tlsDetails`), 10 s après le push | Recopié de l'enregistrement publié par Unit 42 après un vrai test (10 s, puis AWS Health à +12 s, l'e-mail, le dossier de support à +54 s, aucun dans CloudTrail). La doc CloudTrail dit que les appels émis par AWS affichent *en général* `AWS Internal/#`, avec un numéro |
+| La politique refuse `s3:DeleteBucket`, `s3:ListAllMyBuckets`, `iam:DetachUserPolicy`, pas `sts:GetCallerIdentity` | Comme dans la politique gérée `AWSCompromisedKeyQuarantineV3` (vérifiée le 2026-12-16). AWS la met à jour : revérifier avant le cours |
+| Les appels de Maria dans la console IAM montrent un user agent de navigateur | Le user agent des appels console varie selon le service : illustratif |
+| Pas de validity check de GitHub dans la piste | Quand les validity checks de GitHub sont activés, GitHub appelle aussi `GetCallerIdentity` avec la clé, depuis ses propres IP, user agent `...GHAS-AWS_KEYID-validation...` ; laissé de côté pour garder la piste lisible, cité dans une leçon |
 | Un user agent qui dit Kali Linux | Fixé par le client : un attaquant peut le changer. L'IP, l'heure et l'absence de MFA restent différentes |
 
 Volontairement absents : les requêtes CloudTrail Lake et Athena, la validation d'intégrité des
@@ -180,9 +212,17 @@ fichiers de logs, les trails d'organisation, les échecs de connexion, les champ
 ## Les questions qu'on vous posera
 
 - **« Donc ce n'était pas John ? »** CloudTrail ne peut pas dire qui était au clavier : il
-  enregistre les identifiants. Ici, tout le reste (IP, outil, MFA, heure) désigne quelqu'un d'autre
-  qui détenait la clé de John. Dans un vrai cas, on interrogerait aussi John, on examinerait son
-  portable et on chercherait la clé dans les dépôts de code.
+  enregistre les identifiants. Ici, la clé était publique depuis 18 h 02, et l'IP de la suppression
+  l'a testée pendant que John se faisait refuser l'accès au bureau. John est responsable de la
+  fuite, pas de la suppression. Dans un vrai cas, on interrogerait aussi John et on examinerait son
+  portable.
+- **« AWS détecte vraiment une clé fuitée en 10 secondes ? »** Pour une clé poussée dans un dépôt
+  GitHub public, c'est ce qu'a mesuré Unit 42 : GitHub est partenaire d'AWS pour la détection de
+  secrets. Une clé fuitée ailleurs peut passer inaperçue, et la quarantaine ne refuse que certaines
+  actions : la clé reste active.
+- **« Pourquoi Maria a pu la retirer, et pas John ? »** La politique de quarantaine refuse
+  `iam:DetachUserPolicy` à l'utilisateur auquel elle est attachée : seul un administrateur le
+  pouvait. Sa description dit « Do NOT remove this policy ».
 - **« Pourquoi je ne vois pas les objets supprimés dans Event history ? »** Les appels au niveau des
   objets sont des événements de données. Event history ne les montre jamais ; seuls un trail ou un
   event data store qui les sélectionne les journalisent, et ils sont payants.
@@ -211,6 +251,11 @@ fichiers de logs, les trails d'organisation, les échecs de connexion, les champ
 - [Types de résultats IAM de GuardDuty](https://docs.aws.amazon.com/guardduty/latest/ug/guardduty_finding-types-iam.html)
   (`PenTest:IAMUser/KaliLinux`)
 - [Gérer les clés d'accès des utilisateurs IAM](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_credentials_access-keys.html)
+- [AWSCompromisedKeyQuarantineV3](https://docs.aws.amazon.com/aws-managed-policy/latest/reference/AWSCompromisedKeyQuarantineV3.html)
+  (ce que refuse la quarantaine) et le test de Unit 42,
+  [From Exposure to Lockdown](https://unit42.paloaltonetworks.com/detecting-exposed-aws-iam-credentials/)
+- [Configurer MFA Delete](https://docs.aws.amazon.com/AmazonS3/latest/userguide/MultiFactorAuthenticationDelete.html)
+  et la règle AWS Config [access-keys-rotated](https://docs.aws.amazon.com/config/latest/developerguide/access-keys-rotated.html)
 
 ## Sous le capot
 

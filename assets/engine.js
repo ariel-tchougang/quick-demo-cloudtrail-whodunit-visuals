@@ -65,6 +65,7 @@
   // A user agent, in a few words: the tool and the machine.
   function uaFamily(ua) {
     if (!ua) return 'unknown';
+    if (ua.indexOf('AWS Internal') === 0) return 'aws-internal';
     if (ua === 'cloudformation.amazonaws.com') return 'cloudformation';
     if (ua.indexOf('S3Console') !== -1) return 's3-console';
     if (ua.indexOf('Mozilla/') === 0) return 'browser';
@@ -125,6 +126,7 @@
         : acc.key.indexOf('ASIA') === 0 ? 'temporary' : 'other';
     const ipWhy = !acc.ip ? 'missing'
       : acc.ip === SOLUTION.ip ? 'ok'
+        : acc.ip.indexOf('AWS Internal') === 0 ? 'internal'
         : acc.ip.indexOf('.amazonaws.com') !== -1 ? 'service'
           : acc.ip.indexOf('198.51.100.') === 0 ? 'office' : 'other';
     const score = [who, key, ip].filter(x => x === 'ok').length;
@@ -140,19 +142,36 @@
     };
   }
 
-  // --- The reveal: the attack, step by step ------------------------------------
+  // --- The reveal: the leak, then the attack, step by step ----------------------
 
-  const TIMELINE = [
+  // Steps that left no CloudTrail record (only a time and a label).
+  const OFF_TRAIL = {
+    'leak-push': { time: CASE.LEAK.t, name: 'git push', source: 'github.com' },
+  };
+
+  const EVENING = [
+    'leak-push', 'leak-quarantine', 'leak-whoami', 'leak-list-denied', 'john-denied',
+    'maria-looks', 'maria-detach', 'john-unblocked',
+  ];
+  const TIMELINE = EVENING.concat([
     'night-whoami', 'night-list', 'night-policies', 'night-createuser', 'night-createkey',
     'night-versioning', 'night-listobjects', 'night-deleteobjects-1', 'night-deleteobjects-2', 'night-deletebucket',
-  ];
+  ]);
 
   function timeline() {
     return TIMELINE.map(tag => {
+      const act = EVENING.indexOf(tag) !== -1 ? 'evening' : 'night';
+      const off = OFF_TRAIL[tag];
+      if (off) {
+        return { tag, act, id: null, time: off.time, name: off.name, source: off.source, region: null,
+          error: null, data: false, count: 1, inHistory: false, offTrail: true };
+      }
       const e = byTag(tag);
       const r = e.record;
       return {
         tag,
+        act,
+        offTrail: false,
         id: e.id,
         time: r.eventTime,
         name: r.eventName,

@@ -6,7 +6,7 @@
 param(
   [ValidateSet('light', 'dark')] [string] $Theme = 'light',
   [int] $Width = 1366,
-  [int] $Height = 1100,
+  [int] $Height = 2100,
   [string[]] $Only = @()
 )
 

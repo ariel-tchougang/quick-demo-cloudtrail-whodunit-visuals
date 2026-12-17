@@ -40,14 +40,54 @@ test('access key IDs and principal IDs have the AWS shapes', () => {
   }
 });
 
-test('long-term key calls carry no session context; console calls show MFA', () => {
+test('long-term key calls carry no session context; console calls show MFA, AWS\'s own call does not', () => {
   for (const e of CASE.RECORDS) {
     const u = e.record.userIdentity;
     if (u.accessKeyId && u.accessKeyId.startsWith('AKIA')) assert.ok(!u.sessionContext, e.id);
     if (u.type === 'IAMUser' && u.accessKeyId && u.accessKeyId.startsWith('ASIA')) {
-      assert.equal(u.sessionContext.attributes.mfaAuthenticated, 'true');
+      assert.equal(u.sessionContext.attributes.mfaAuthenticated, u.invokedBy === 'AWS Internal' ? 'false' : 'true', e.id);
     }
   }
+});
+
+test('the quarantine record has the shape Unit 42 published: it names john, but AWS made it', () => {
+  const q = E.byTag('leak-quarantine').record;
+  assert.equal(q.eventName, 'AttachUserPolicy');
+  assert.equal(q.awsRegion, 'us-east-1');
+  assert.equal(q.userIdentity.userName, 'john');
+  assert.equal(q.userIdentity.invokedBy, 'AWS Internal');
+  assert.equal(q.sourceIPAddress, 'AWS Internal');
+  assert.equal(q.userAgent, 'AWS Internal');
+  assert.equal(q.requestParameters.policyArn, 'arn:aws:iam::aws:policy/AWSCompromisedKeyQuarantineV3');
+  assert.ok(!('tlsDetails' in q), 'no TLS details when AWS calls on the user\'s behalf');
+  assert.equal(E.uaFamily(q.userAgent), 'aws-internal');
+  const leak = new Date(CASE.LEAK.t).getTime();
+  assert.equal((new Date(q.eventTime).getTime() - leak) / 1000, 10, '10 s after the push, as Unit 42 measured');
+});
+
+test('Maria removes the quarantine from the office, with MFA; nobody ever touches the key', () => {
+  const d = E.byTag('maria-detach').record;
+  assert.equal(d.eventName, 'DetachUserPolicy');
+  assert.equal(d.userIdentity.userName, 'maria');
+  assert.equal(d.sourceIPAddress, '198.51.100.24');
+  assert.equal(d.userIdentity.sessionContext.attributes.mfaAuthenticated, 'true');
+  assert.equal(d.requestParameters.userName, 'john');
+  const names = CASE.RECORDS.filter(e => !e.record.errorCode).map(e => e.record.eventName);
+  for (const n of ['UpdateAccessKey', 'DeleteAccessKey', 'CreateAccessKey']) assert.ok(!names.includes(n), n);
+  assert.ok(E.byTag('maria-detach').record.eventTime < E.byTag('night-whoami').record.eventTime);
+});
+
+test('same key, two places, the same minute: the visitor tests it while John is denied', () => {
+  const v = E.byTag('leak-whoami').record;
+  const j = E.byTag('john-denied').record;
+  assert.equal(v.userIdentity.accessKeyId, CASE.JOHN_KEY);
+  assert.equal(j.userIdentity.accessKeyId, CASE.JOHN_KEY);
+  assert.notEqual(v.sourceIPAddress, j.sourceIPAddress);
+  assert.ok(Math.abs(new Date(v.eventTime) - new Date(j.eventTime)) < 60000);
+  assert.ok(!v.errorCode, 'GetCallerIdentity is not in the quarantine policy');
+  assert.equal(j.errorCode, 'AccessDenied');
+  assert.equal(E.byTag('leak-list-denied').record.errorCode, 'AccessDenied');
+  assert.equal(E.byTag('leak-whoami').record.sourceIPAddress, E.byTag('night-deletebucket').record.sourceIPAddress);
 });
 
 test('Event history: management events only, one Region, newest first', () => {
@@ -57,7 +97,8 @@ test('Event history: management events only, one Region, newest first', () => {
   assert.ok(!names(all).includes('DeleteObjects'));
   assert.ok(!names(all).includes('CreateUser'), 'IAM calls live in us-east-1');
   const east = E.lookup(q({ region: 'us-east-1' }));
-  assert.deepStrictEqual(names(east).sort(), ['CreateAccessKey', 'CreateUser', 'ListAttachedUserPolicies']);
+  assert.deepStrictEqual(names(east).sort(), ['AttachUserPolicy', 'CreateAccessKey', 'CreateUser', 'DetachUserPolicy',
+    'ListAttachedUserPolicies', 'ListAttachedUserPolicies']);
 });
 
 test('data events appear only when a trail logs them', () => {
@@ -95,8 +136,10 @@ test('the key fingerprint splits John\'s key into two places', () => {
   assert.equal(f.length, 2);
   assert.deepStrictEqual(f.map(g => [g.ip, g.ua]), [['198.51.100.31', 'cli-windows'], ['203.0.113.77', 'cli-kali']]);
   assert.equal(f[0].night, 0);
+  assert.equal(f[0].errors, 1, 'John denied once, by the quarantine');
+  assert.equal(f[1].first, '2026-11-16T18:06:41Z', 'the visitor first shows up four minutes after the leak');
   assert.ok(f[1].night > 1000, 'counts every deleted object of the data events');
-  assert.equal(f[1].errors, 2);
+  assert.equal(f[1].errors, 3);
   assert.deepStrictEqual(f[1].regions, ['eu-west-1', 'us-east-1']);
 });
 
@@ -117,6 +160,7 @@ test('verdicts', () => {
   assert.equal(maria.parts.key.why, 'key.temporary');
   assert.equal(maria.parts.ip.why, 'ip.office');
   assert.equal(E.judge({ who: 'ci', key: '', ip: 'cloudformation.amazonaws.com' }).parts.ip.why, 'ip.service');
+  assert.equal(E.judge({ who: 'maria', key: 'ASIAQRNTNE5Z7EXAMPLE', ip: 'AWS Internal' }).parts.ip.why, 'ip.internal');
   assert.equal(E.judge({}).parts.who.why, 'who.missing');
 });
 
@@ -126,11 +170,14 @@ test('the answer options contain the solution', () => {
   assert.ok(E.SUSPECTS.includes(E.SOLUTION.who));
 });
 
-test('timeline: the attack in order, data events flagged', () => {
+test('timeline: the leak, then the attack, in order; data events and the push flagged', () => {
   const t = E.timeline();
   assert.equal(t.length, E.TIMELINE.length);
   assert.deepStrictEqual(t.map(s => s.time), t.map(s => s.time).slice().sort());
+  assert.equal(t[0].name, 'git push');
+  assert.ok(t[0].offTrail && !t[0].inHistory);
   assert.equal(t[t.length - 1].name, 'DeleteBucket');
-  assert.deepStrictEqual(t.filter(s => !s.inHistory).map(s => s.name), ['ListObjects', 'DeleteObjects', 'DeleteObjects']);
-  assert.deepStrictEqual(t.filter(s => s.error).map(s => s.error), ['AccessDenied', 'AccessDenied']);
+  assert.deepStrictEqual(t.filter(s => s.data).map(s => s.name), ['ListObjects', 'DeleteObjects', 'DeleteObjects']);
+  assert.equal(t.filter(s => s.error).length, 4);
+  assert.deepStrictEqual(Array.from(new Set(t.map(s => s.act))), ['evening', 'night']);
 });

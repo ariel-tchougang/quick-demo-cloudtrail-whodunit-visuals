@@ -66,6 +66,18 @@
   const JOHN_ID = 'AIDAJQABLZS4A3EXAMPLE';
   const JOHN_KEY = 'AKIAIOSFODNN7EXAMPLE';
   const CI_SESSION = 'AWSCodeBuild-6f1e2a7c-3b4d-4c5e-9f80-1a2b3c4d5e6f';
+  const QUARANTINE = 'arn:aws:iam::aws:policy/AWSCompromisedKeyQuarantineV3';
+
+  /* AWS itself, quarantining an exposed key. Shape taken from a real record published by
+     Unit 42 ("From Exposure to Lockdown", 2026): userIdentity names the exposed IAM user,
+     with a temporary key and no MFA, but invokedBy, sourceIPAddress and userAgent all say
+     "AWS Internal". The CloudTrail docs: "For events originated by AWS, this field is
+     usually AWS Internal/#". No tlsDetails: AWS made the call on the user's behalf. */
+  const awsInternal = {
+    type: 'IAMUser', principalId: JOHN_ID, arn: `arn:aws:iam::${ACCOUNT}:user/john`, accountId: ACCOUNT,
+    accessKeyId: 'ASIAQRNTNE5Z7EXAMPLE', userName: 'john',
+    sessionContext: { attributes: { creationDate: '2026-11-16T18:02:15Z', mfaAuthenticated: 'false' } },
+  };
 
   // Each "actor" is one identity + one place + one tool. Several actors can share an identity:
   // that is the whole story (john-cli and night share John's access key).
@@ -77,6 +89,10 @@
     night: { suspect: 'stolen', ip: '203.0.113.77', ua: cliKali, id: iamUser('john', JOHN_ID, JOHN_KEY) },
     ci: { suspect: 'ci', ip: '192.0.2.10', ua: cliCodeBuild, id: role('ci-deploy', 'AROAC5DPLQYB2XEXAMPLE', CI_SESSION, 'ASIAC5DPLQYB7EXAMPLE', '2026-11-16T14:02:11Z') },
     'ci-cfn': { suspect: 'ci', ip: 'cloudformation.amazonaws.com', ua: 'cloudformation.amazonaws.com', invokedBy: 'cloudformation.amazonaws.com', id: role('ci-deploy', 'AROAC5DPLQYB2XEXAMPLE', CI_SESSION, 'ASIAC5DPLQYB7EXAMPLE', '2026-11-16T14:02:11Z') },
+    // Maria in the IAM console (same console session as her S3 work). The console's exact
+    // user agent varies by service: illustrative here.
+    'maria-iam': { suspect: 'maria', ip: '198.51.100.24', ua: EDGE, id: iamUser('maria', MARIA_ID, 'ASIAQNZGKIQY7EXAMPLE', '2026-11-16T08:58:03Z') },
+    quarantine: { suspect: 'aws', ip: 'AWS Internal', ua: 'AWS Internal', invokedBy: 'AWS Internal', internal: true, id: awsInternal },
     monitor: { suspect: 'monitor', ip: '192.0.2.44', ua: BOTO, id: role('monitoring-readonly', 'AROAMN2TRWQX5ZEXAMPLE', 'inventory-collector', 'ASIAMN2TRWQX7EXAMPLE', '2026-11-16T00:00:04Z') },
   };
 
@@ -138,9 +154,9 @@
     r.eventType = 'AwsApiCall';
     r.managementEvent = !spec.data;
     r.recipientAccountId = ACCOUNT;
-    if (a.invokedBy) r.sharedEventID = uuid();
+    if (a.invokedBy && !a.internal) r.sharedEventID = uuid();
     r.eventCategory = spec.data ? 'Data' : 'Management';
-    if (a.ip !== 'cloudformation.amazonaws.com') r.tlsDetails = TLS(host);
+    if (a.ip !== 'cloudformation.amazonaws.com' && !a.internal) r.tlsDetails = TLS(host);
     push(spec, a, r);
   }
 
@@ -226,6 +242,26 @@
     params: { bucketName: VICTIM, Host: HOSTS['s3.amazonaws.com'](HOME, VICTIM), tagging: '',
       Tagging: { TagSet: { Tag: [{ Key: 'cost-center', Value: 'finance' }] } } } });
   describe('2026-11-16T18:00:06Z', 'DescribeDBInstances', 'rds.amazonaws.com');
+
+  /* Monday evening: the leak. At 18:02:05 John pushes his export script, key included, to a
+     public GitHub repository (outside CloudTrail). AWS quarantines the key 10 seconds later
+     (Unit 42 measured 10 s); the AWS Health alert, the email and the support case leave no
+     CloudTrail record. */
+  call({ t: '2026-11-16T18:02:15Z', actor: 'quarantine', region: 'us-east-1', source: 'iam.amazonaws.com', name: 'AttachUserPolicy',
+    params: { userName: 'john', policyArn: QUARANTINE }, res: resOf('AWS::IAM::Policy', QUARANTINE), tag: 'leak-quarantine' });
+  // Four minutes later, someone tests the key: GetCallerIdentity is not in the quarantine
+  // policy, ListBuckets (s3:ListAllMyBuckets) is.
+  call({ t: '2026-11-16T18:06:41Z', actor: 'night', source: 'sts.amazonaws.com', name: 'GetCallerIdentity', readOnly: true, cmd: 'sts.get-caller-identity', tag: 'leak-whoami' });
+  s3call('2026-11-16T18:06:58Z', 'night', 'ListBuckets', null, { readOnly: true, cmd: 's3.ls', error: ['AccessDenied', 'Access Denied'], tag: 'leak-list-denied' });
+  // The same minute, the same key, at the office: John's script is denied too.
+  s3call('2026-11-16T18:07:02Z', 'john-cli', 'ListBuckets', null, { readOnly: true, cmd: 's3.ls', error: ['AccessDenied', 'Access Denied'], tag: 'john-denied' });
+  // John calls Maria. She looks at his policies, sees one she does not know, and removes it
+  // to unblock him. Nobody deactivates or replaces the key.
+  call({ t: '2026-11-16T18:30:20Z', actor: 'maria-iam', region: 'us-east-1', source: 'iam.amazonaws.com', name: 'ListAttachedUserPolicies', readOnly: true,
+    params: { userName: 'john' }, res: resOf('AWS::IAM::User', 'john'), tag: 'maria-looks' });
+  call({ t: '2026-11-16T18:31:12Z', actor: 'maria-iam', region: 'us-east-1', source: 'iam.amazonaws.com', name: 'DetachUserPolicy',
+    params: { userName: 'john', policyArn: QUARANTINE }, res: resOf('AWS::IAM::Policy', QUARANTINE), tag: 'maria-detach' });
+  s3call('2026-11-16T18:33:40Z', 'john-cli', 'ListBuckets', null, { readOnly: true, cmd: 's3.ls', tag: 'john-unblocked' });
   describe('2026-11-16T20:00:11Z', 'DescribeInstances', 'ec2.amazonaws.com');
   describe('2026-11-16T22:00:09Z', 'DescribeDBInstances', 'rds.amazonaws.com');
   describe('2026-11-17T00:00:08Z', 'DescribeInstances', 'ec2.amazonaws.com');
@@ -264,7 +300,9 @@
   RECORDS.sort((x, y) => (x.record.eventTime < y.record.eventTime ? -1 : x.record.eventTime > y.record.eventTime ? 1 : 0));
 
   const CASE = {
-    ACCOUNT, HOME, VICTIM, JOHN_KEY,
+    ACCOUNT, HOME, VICTIM, JOHN_KEY, QUARANTINE,
+    // Outside CloudTrail: the push that leaked the key.
+    LEAK: { t: '2026-11-16T18:02:05Z', repo: 'invoice-export', file: 'config.ini' },
     REGIONS: [HOME, 'us-east-1'],
     RECORDS,
     // Time ranges offered in the filter bar (UTC, inclusive start, exclusive end).

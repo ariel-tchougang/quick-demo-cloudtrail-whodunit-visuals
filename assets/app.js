@@ -13,7 +13,7 @@
   };
 
   const PAGES = ['case', 'history', 'accuse', 'reveal', 'lessons'];
-  const MINUTES = { case: 1, history: 4, accuse: 1, reveal: 2, lessons: 2 };
+  const MINUTES = { case: 1, history: 4, accuse: 1, reveal: 3, lessons: 2 };
 
   const fresh = () => ({
     q: { region: C.HOME, attr: 'EventName', value: '', range: 'all', data: false },
@@ -105,7 +105,7 @@
       default: return null;
     }
   }
-  const HOT = ['eventTime', 'sourceIPAddress', 'userAgent', 'errorCode', 'errorMessage', 'userIdentity.invokedBy',
+  const HOT = ['eventTime', 'sourceIPAddress', 'userAgent', 'errorCode', 'errorMessage', 'userIdentity.invokedBy', 'requestParameters.policyArn',
     'userIdentity.sessionContext.attributes.mfaAuthenticated', 'additionalEventData.MFAUsed', 'userIdentity.type'];
 
   function json(v, path, depth) {
@@ -263,6 +263,7 @@
         ${row(R.rows.hours, hours(day), hours(night))}
         ${row(R.rows.regions, esc(day.regions.join(', ')), esc(night.regions.join(', ')))}
         ${row(R.rows.mfa, tr(R.yes), tr(R.no))}
+        ${row(R.rows.minute, md(tr(R.minuteDay)), md(tr(R.minuteNight)))}
       </tbody></table></section>`;
   }
 
@@ -271,9 +272,20 @@
     const steps = E.timeline();
     const items = steps.map((s, i) => {
       const shown = i < app.step;
+      const actHead = (i === 0 || steps[i - 1].act !== s.act)
+        ? `<li class="act${i < app.step || i === 0 ? ' shown' : ''}">${tr(R.acts[s.act])}</li>` : '';
+      if (s.offTrail) {
+        return `${actHead}<li class="step off-trail ${shown ? 'shown' : ''} ${i === app.step - 1 ? 'current' : ''}" ${shown ? '' : 'aria-hidden="true"'}>
+        <div class="t">${esc(s.time.slice(11, 19))}</div>
+        <div class="body">
+          <div class="line"><strong>${esc(s.name)}</strong> <span class="muted">${esc(s.source)}</span>
+            <span class="badge data">${tr(R.offTrail)}</span></div>
+          <div class="caption">${md(tr(I.STEPS[s.tag]))}</div>
+        </div></li>`;
+      }
       const e = E.byId(s.id);
       const r = e.record;
-      return `<li class="step ${shown ? 'shown' : ''} ${s.error ? 'denied' : ''} ${s.data ? 'is-data' : ''} ${i === app.step - 1 ? 'current' : ''}" ${shown ? '' : 'aria-hidden="true"'}>
+      return `${actHead}<li class="step ${shown ? 'shown' : ''} ${s.error ? 'denied' : ''} ${s.data ? 'is-data' : ''} ${i === app.step - 1 ? 'current' : ''}" ${shown ? '' : 'aria-hidden="true"'}>
         <div class="t">${esc(s.time.slice(11, 19))}</div>
         <div class="body">
           <div class="line"><strong>${esc(s.name)}</strong>${s.count > 1 ? ` <span class="badge">${tr(I.HISTORY.times, { n: num(s.count) })}</span>` : ''}
@@ -296,7 +308,7 @@
       </div>
       <div class="two reveal-grid">
         <ol class="steps">${items}</ol>
-        <div>${compareBox()}${done ? `<section class="card epilogue"><p>${md(tr(R.leak))}</p></section>` : ''}</div>
+        <div>${compareBox()}${done ? `<section class="card epilogue"><p>${md(tr(R.leak))}</p><p>${md(tr(R.maria))}</p></section>` : ''}</div>
       </div>
     </main>`;
   }
@@ -504,7 +516,7 @@
     app.q.value = 'DeleteBucket';
     app.selected = victim.id;
     app.more = true;
-    app.pins = [victim.id, E.byTag('maria-delete').id, E.byTag('ci-delete').id];
+    app.pins = [victim.id, E.byTag('maria-delete').id, E.byTag('ci-delete').id, E.byTag('leak-quarantine').id, E.byTag('maria-detach').id];
     app.acc = Object.assign({}, E.SOLUTION);
     app.judged = E.judge(app.acc);
     app.step = E.TIMELINE.length;

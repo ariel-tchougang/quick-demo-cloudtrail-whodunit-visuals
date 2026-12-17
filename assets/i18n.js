@@ -66,8 +66,8 @@
     kicker: { en: 'Tuesday 17 November, 08:49 UTC · ExampleCorp · eu-west-1', fr: 'Mardi 17 novembre, 08:49 UTC · ExampleCorp · eu-west-1' },
     headline: { en: '`examplecorp-prod-invoices` is gone.', fr: '`examplecorp-prod-invoices` a disparu.' },
     story: {
-      en: 'Maria opens the S3 console: the production bucket with every invoice of the year has vanished, objects included. Nobody admits anything. CloudTrail was on, as it is in every account: **every API call leaves a record**. Your job: find **who**, **with which credentials** and **from where**.',
-      fr: 'Maria ouvre la console S3 : le bucket de production avec toutes les factures de l\'année a disparu, objets compris. Personne n\'avoue rien. CloudTrail était actif, comme dans tout compte : **chaque appel d\'API laisse une trace**. Votre mission : trouver **qui**, **avec quels identifiants** et **d\'où**.',
+      en: 'Maria opens the S3 console: the production bucket with every invoice of the year has vanished, objects included. Nobody admits anything. CloudTrail was on, as it is in every account: **every API call leaves a record**. Your job: find **who**, **with which credentials** and **from where**. Then: how was it even possible?',
+      fr: 'Maria ouvre la console S3 : le bucket de production avec toutes les factures de l\'année a disparu, objets compris. Personne n\'avoue rien. CloudTrail était actif, comme dans tout compte : **chaque appel d\'API laisse une trace**. Votre mission : trouver **qui**, **avec quels identifiants** et **d\'où**. Puis : comment était-ce seulement possible ?',
     },
     suspectsTitle: { en: 'The suspects', fr: 'Les suspects' },
     questionsTitle: { en: 'Every CloudTrail record answers four questions', fr: 'Chaque enregistrement CloudTrail répond à quatre questions' },
@@ -82,8 +82,8 @@
   };
 
   const SUSPECTS = {
-    maria: { icon: '👩‍💼', name: 'Maria', role: { en: 'Cloud administrator', fr: 'Administratrice cloud' }, alibi: { en: '"I was cleaning up old log buckets yesterday, that\'s all."', fr: '« Hier, je nettoyais de vieux buckets de logs, c\'est tout. »' } },
-    john: { icon: '👨‍💻', name: 'John', role: { en: 'Developer', fr: 'Développeur' }, alibi: { en: '"I was asleep at 3 am! I only tagged that bucket yesterday."', fr: '« À 3 h du matin, je dormais ! J\'ai juste tagué ce bucket hier. »' } },
+    maria: { icon: '👩‍💼', name: 'Maria', role: { en: 'Cloud administrator', fr: 'Administratrice cloud' }, alibi: { en: '"Yesterday I cleaned up old log buckets. And in the evening I unblocked John: a strange policy had appeared on his user."', fr: '« Hier, j\'ai nettoyé de vieux buckets de logs. Et le soir, j\'ai débloqué John : une politique bizarre était apparue sur son utilisateur. »' } },
+    john: { icon: '👨‍💻', name: 'John', role: { en: 'Developer', fr: 'Développeur' }, alibi: { en: '"I was asleep at 3 am! Yesterday evening my export script suddenly stopped working; Maria sorted it out."', fr: '« À 3 h du matin, je dormais ! Hier soir, mon script d\'export a soudain cessé de marcher ; Maria a réglé ça. »' } },
     ci: { icon: '🤖', name: 'ci-deploy', role: { en: 'CI/CD role (CodeBuild)', fr: 'Rôle CI/CD (CodeBuild)' }, alibi: { en: 'Yesterday\'s pipeline removed the staging stack.', fr: 'Le pipeline d\'hier a supprimé la pile de staging.' } },
     monitor: { icon: '📡', name: 'monitoring-readonly', role: { en: 'Inventory role (Lambda)', fr: 'Rôle d\'inventaire (Lambda)' }, alibi: { en: 'Awake all night, every two hours.', fr: 'Éveillé toute la nuit, toutes les deux heures.' } },
     stolen: { icon: '🕵️', name: { en: 'Someone else, with John\'s access key', fr: 'Quelqu\'un d\'autre, avec la clé d\'accès de John' }, role: { en: 'Unknown', fr: 'Inconnu' } },
@@ -144,6 +144,7 @@
   };
 
   const UA = {
+    'aws-internal': { en: 'AWS Internal (AWS itself)', fr: 'AWS Internal (AWS lui-même)' },
     'cli-windows': { en: 'aws-cli · Windows', fr: 'aws-cli · Windows' },
     'cli-kali': { en: 'aws-cli · Kali Linux', fr: 'aws-cli · Kali Linux' },
     'cli-codebuild': { en: 'aws-cli · CodeBuild', fr: 'aws-cli · CodeBuild' },
@@ -161,8 +162,9 @@
     { en: 'Start from the crime: set **Event name** = `DeleteBucket`. How many deletions do you see, and on which buckets?', fr: 'Partez du crime : **Event name** = `DeleteBucket`. Combien de suppressions, et sur quels buckets ?' },
     { en: 'Open each `DeleteBucket` record. Look at `errorCode`, `invokedBy` and the bucket name. Two of them are innocent: why?', fr: 'Ouvrez chaque `DeleteBucket`. Regardez `errorCode`, `invokedBy` et le nom du bucket. Deux sont innocents : pourquoi ?' },
     { en: 'The production deletion says `john`. Is it John? Click its `accessKeyId` to filter on **that key**.', fr: 'La suppression de production dit `john`. Est-ce John ? Cliquez sur son `accessKeyId` pour filtrer sur **cette clé**.' },
-    { en: 'Compare the calls of that key: `sourceIPAddress`, `userAgent`, time of day. Same person? Same computer?', fr: 'Comparez les appels de cette clé : `sourceIPAddress`, `userAgent`, heure. Même personne ? Même ordinateur ?' },
-    { en: 'Expert: switch the Region to **us-east-1** (IAM is logged there). What else did the night visitor try?', fr: 'Expert : passez en Région **us-east-1** (IAM y est journalisé). Qu\'a tenté d\'autre le visiteur nocturne ?' },
+    { en: 'Compare the calls of that key: `sourceIPAddress`, `userAgent`, time. When did `203.0.113.77` use it **for the first time**? What happened to John that same minute?', fr: 'Comparez les appels de cette clé : `sourceIPAddress`, `userAgent`, heure. Quand `203.0.113.77` l\'a-t-elle utilisée **pour la première fois** ? Qu\'arrive-t-il à John à la même minute ?' },
+    { en: 'Switch the Region to **us-east-1** (IAM is logged there) and filter **Username** = `john`. Who attached a policy to John at 18:02? Read `sourceIPAddress` and `invokedBy`.', fr: 'Passez en Région **us-east-1** (IAM y est journalisé) et filtrez **Username** = `john`. Qui a attaché une politique à John à 18 h 02 ? Lisez `sourceIPAddress` et `invokedBy`.' },
+    { en: 'Still in us-east-1: **Event name** = `DetachUserPolicy`. Who removed that policy, and why? Read the alibis again.', fr: 'Toujours dans us-east-1 : **Event name** = `DetachUserPolicy`. Qui a retiré cette politique, et pourquoi ? Relisez les alibis.' },
   ];
 
   // --- Page 3: accusation -----------------------------------------------------------------
@@ -178,7 +180,7 @@
     evidence: { en: 'Your evidence', fr: 'Vos preuves' },
     noEvidence: { en: 'No evidence pinned yet. Pin records in the Event history (📌).', fr: 'Aucune preuve épinglée. Épinglez des enregistrements dans l\'Event history (📌).' },
     verdicts: {
-      solved: { en: 'Case solved. John\'s long-term access key was used by someone else, at night, from Kali Linux.', fr: 'Affaire résolue. La clé d\'accès longue durée de John a été utilisée par quelqu\'un d\'autre, la nuit, depuis Kali Linux.' },
+      solved: { en: 'Case solved. John\'s key leaked to a public repository at 18:02, AWS quarantined it 10 seconds later, Maria lifted the quarantine to unblock John, and the visitor came back at 03:07.', fr: 'Affaire résolue. La clé de John a fuité dans un dépôt public à 18 h 02, AWS l\'a mise en quarantaine 10 secondes plus tard, Maria a levé la quarantaine pour débloquer John, et le visiteur est revenu à 3 h 07.' },
       close: { en: 'Close. One more look at the records.', fr: 'Presque. Encore un coup d\'œil aux enregistrements.' },
       wrong: { en: 'Not convincing. Back to the Event history.', fr: 'Pas convaincant. Retour à l\'Event history.' },
     },
@@ -186,17 +188,18 @@
   };
 
   const VERDICT = {
-    'who.stolen': { en: 'Yes. The record says `userName: john`, but CloudTrail names the **credentials**, not the person at the keyboard.', fr: 'Oui. L\'enregistrement dit `userName: john`, mais CloudTrail nomme les **identifiants**, pas la personne au clavier.' },
-    'who.john': { en: 'It is John\'s key, yes. But John always works from `198.51.100.31` with aws-cli on Windows, and signs in with MFA. At 03:07 the same key came from another IP, with Kali Linux. Someone else had it.', fr: 'C\'est bien la clé de John. Mais John travaille toujours depuis `198.51.100.31`, aws-cli sous Windows, et se connecte avec MFA. À 3 h 07, la même clé arrive d\'une autre IP, sous Kali Linux. Quelqu\'un d\'autre l\'avait.' },
-    'who.maria': { en: 'Maria\'s `DeleteBucket` targeted `examplecorp-old-logs` and failed with `BucketNotEmpty`. She then added a lifecycle rule to empty it: a legitimate clean-up.', fr: 'Le `DeleteBucket` de Maria visait `examplecorp-old-logs` et a échoué avec `BucketNotEmpty`. Elle a ensuite posé une règle de cycle de vie pour le vider : un nettoyage légitime.' },
+    'who.stolen': { en: 'Yes. The record says `userName: john`, but CloudTrail names the **credentials**, not the person at the keyboard. The key was public from 18:02, and `203.0.113.77` tested it four minutes later, while John was being denied at the office.', fr: 'Oui. L\'enregistrement dit `userName: john`, mais CloudTrail nomme les **identifiants**, pas la personne au clavier. La clé était publique depuis 18 h 02, et `203.0.113.77` l\'a testée quatre minutes plus tard, pendant que John se faisait refuser l\'accès au bureau.' },
+    'who.john': { en: 'Close: it is John\'s key, and John leaked it (a public repository, at 18:02). But at 18:06 the key was tested from `203.0.113.77` with Kali Linux, while John, at the office, was being denied with the same key. **Responsible** for the leak, not the one at the keyboard.', fr: 'Presque : c\'est la clé de John, et c\'est John qui l\'a laissée fuir (un dépôt public, à 18 h 02). Mais à 18 h 06, la clé est testée depuis `203.0.113.77` sous Kali Linux, pendant que John, au bureau, se fait refuser l\'accès avec la même clé. **Responsable** de la fuite, pas celui qui était au clavier.' },
+    'who.maria': { en: 'Not the culprit: her `DeleteBucket` targeted `examplecorp-old-logs` and failed (`BucketNotEmpty`). But at 18:31 she removed the quarantine AWS had put on John\'s user, to **unblock** him, not to harm. She missed what `AWS Internal` meant, and the key stayed usable all night.', fr: 'Pas coupable : son `DeleteBucket` visait `examplecorp-old-logs` et a échoué (`BucketNotEmpty`). Mais à 18 h 31, elle a retiré la quarantaine posée par AWS sur l\'utilisateur de John, pour le **débloquer**, pas pour nuire. Elle n\'a pas compris ce que signifiait `AWS Internal`, et la clé est restée utilisable toute la nuit.' },
     'who.ci': { en: 'The CI role deleted `examplecorp-staging-assets` through CloudFormation (`invokedBy: cloudformation.amazonaws.com`) after a `DeleteStack`, at 14:06: a planned change, on another bucket.', fr: 'Le rôle CI a supprimé `examplecorp-staging-assets` via CloudFormation (`invokedBy: cloudformation.amazonaws.com`) après un `DeleteStack`, à 14 h 06 : un changement prévu, sur un autre bucket.' },
     'who.monitor': { en: 'Awake all night, but only `Describe*` calls with `readOnly: true`. Night activity alone proves nothing.', fr: 'Éveillé toute la nuit, mais seulement des `Describe*` avec `readOnly: true`. L\'activité nocturne seule ne prouve rien.' },
     'who.missing': { en: 'Choose a suspect.', fr: 'Choisissez un suspect.' },
     'key.ok': { en: '`AKIA…`: a long-term access key. It never expires and asks for no MFA: whoever holds the two strings is John, for AWS.', fr: '`AKIA…` : une clé d\'accès longue durée. Elle n\'expire jamais et ne demande pas de MFA : qui détient les deux chaînes est John, pour AWS.' },
-    'key.temporary': { en: '`ASIA…` keys are temporary credentials: a console session or an assumed role. Look at the `accessKeyId` of the deletion itself.', fr: 'Les clés `ASIA…` sont des identifiants temporaires : une session console ou un rôle assumé. Regardez l\'`accessKeyId` de la suppression elle-même.' },
+    'key.temporary': { en: '`ASIA…` keys are temporary credentials: a console session, an assumed role, or AWS acting internally. Look at the `accessKeyId` of the deletion itself.', fr: 'Les clés `ASIA…` sont des identifiants temporaires : une session console, un rôle assumé, ou AWS qui agit en interne. Regardez l\'`accessKeyId` de la suppression elle-même.' },
     'key.other': { en: 'Not the key of the deletion. Open the `DeleteBucket` record of the production bucket.', fr: 'Ce n\'est pas la clé de la suppression. Ouvrez l\'enregistrement `DeleteBucket` du bucket de production.' },
     'key.missing': { en: 'Choose an access key.', fr: 'Choisissez une clé d\'accès.' },
-    'ip.ok': { en: '`203.0.113.77`: never seen before that night, while every office call comes from `198.51.100.0/24`.', fr: '`203.0.113.77` : jamais vue avant cette nuit, alors que tous les appels du bureau viennent de `198.51.100.0/24`.' },
+    'ip.ok': { en: '`203.0.113.77`: first seen on Monday at 18:06, four minutes after the leak, testing the key. Back at 03:07. Every office call comes from `198.51.100.0/24`.', fr: '`203.0.113.77` : vue pour la première fois lundi à 18 h 06, quatre minutes après la fuite, pour tester la clé. De retour à 3 h 07. Tous les appels du bureau viennent de `198.51.100.0/24`.' },
+    'ip.internal': { en: '`AWS Internal` means AWS itself made the call: that is the quarantine at 18:02, not the deletion.', fr: '`AWS Internal` signifie qu\'AWS lui-même a fait l\'appel : c\'est la quarantaine de 18 h 02, pas la suppression.' },
     'ip.office': { en: 'That is the office network. The deletion came from somewhere else: check `sourceIPAddress`.', fr: 'C\'est le réseau du bureau. La suppression vient d\'ailleurs : regardez `sourceIPAddress`.' },
     'ip.service': { en: 'A service name instead of an IP means an AWS service made the call on someone\'s behalf (here CloudFormation). Not our case.', fr: 'Un nom de service au lieu d\'une IP signifie qu\'un service AWS a fait l\'appel pour quelqu\'un (ici CloudFormation). Pas notre affaire.' },
     'ip.other': { en: 'Not the IP of the deletion. Check `sourceIPAddress` in its record.', fr: 'Ce n\'est pas l\'IP de la suppression. Regardez `sourceIPAddress` dans son enregistrement.' },
@@ -206,35 +209,55 @@
   // --- Page 4: reveal -----------------------------------------------------------------------
 
   const REVEAL = {
-    title: { en: 'The night of 16 to 17 November', fr: 'La nuit du 16 au 17 novembre' },
-    lead: { en: 'Everything John\'s key did after midnight, all Regions, data events included.', fr: 'Tout ce qu\'a fait la clé de John après minuit, toutes Régions, événements de données compris.' },
+    title: { en: 'From Monday 18:02 to Tuesday 03:15', fr: 'De lundi 18 h 02 à mardi 3 h 15' },
+    lead: { en: 'Everything that happened to John\'s key, all Regions, data events included, plus the one step CloudTrail could not see.', fr: 'Tout ce qui est arrivé à la clé de John, toutes Régions, événements de données compris, plus la seule étape que CloudTrail ne pouvait pas voir.' },
+    acts: {
+      evening: { en: 'Act 1 · Monday evening: the leak', fr: 'Acte 1 · Lundi soir : la fuite' },
+      night: { en: 'Act 2 · The night: the theft', fr: 'Acte 2 · La nuit : le vol' },
+    },
+    offTrail: { en: 'outside CloudTrail', fr: 'hors CloudTrail' },
     next: { en: 'Next step ▶', fr: 'Étape suivante ▶' },
     play: { en: '▶ Play', fr: '▶ Lecture' },
     pause: { en: '⏸ Pause', fr: '⏸ Pause' },
     all: { en: 'Show all', fr: 'Tout afficher' },
     onlyTrail: { en: 'data event: only with a trail', fr: 'événement de données : seulement avec un trail' },
     compareTitle: { en: 'Same key, two fingerprints', fr: 'Même clé, deux empreintes' },
-    day: { en: 'Monday, John at work', fr: 'Lundi, John au travail' },
-    night: { en: 'Tuesday 03:07, the visitor', fr: 'Mardi 3 h 07, le visiteur' },
+    day: { en: 'John, at the office', fr: 'John, au bureau' },
+    night: { en: 'The visitor', fr: 'Le visiteur' },
     rows: {
       ip: { en: 'Source IP', fr: 'IP source' },
       ua: { en: 'Tool', fr: 'Outil' },
       hours: { en: 'Hours (UTC)', fr: 'Heures (UTC)' },
       regions: { en: 'Regions', fr: 'Régions' },
       mfa: { en: 'Console with MFA the same day', fr: 'Console avec MFA le même jour' },
+      minute: { en: 'Monday, 18:06 – 18:07', fr: 'Lundi, 18 h 06 – 18 h 07' },
     },
+    minuteDay: { en: '`ListBuckets` denied (quarantine)', fr: '`ListBuckets` refusé (quarantaine)' },
+    minuteNight: { en: '`GetCallerIdentity` OK, `ListBuckets` denied', fr: '`GetCallerIdentity` OK, `ListBuckets` refusé' },
     yes: { en: 'yes, 08:52 and 09:01', fr: 'oui, 8 h 52 et 9 h 01' },
     no: { en: 'no, API only', fr: 'non, API seulement' },
     leak: {
-      en: '**Epilogue (outside CloudTrail):** on 10 November, John pushed a `.env` file with his access key and `AWS_DEFAULT_REGION=eu-west-1` to a public repository. That is why the visitor knew the Region.',
-      fr: '**Épilogue (hors CloudTrail) :** le 10 novembre, John a poussé un fichier `.env` avec sa clé d\'accès et `AWS_DEFAULT_REGION=eu-west-1` dans un dépôt public. Voilà pourquoi le visiteur connaissait la Région.',
+      en: '**Outside CloudTrail:** at 18:02:05 John pushed `invoice-export` to a public repository, `config.ini` included: his access key and `region = eu-west-1` (that is how the visitor knew the Region). AWS then sent an AWS Health alert, an email and a support case. None of them is in CloudTrail, and nobody read them that evening.',
+      fr: '**Hors CloudTrail :** à 18:02:05, John a poussé `invoice-export` dans un dépôt public, `config.ini` compris : sa clé d\'accès et `region = eu-west-1` (voilà comment le visiteur connaissait la Région). AWS a ensuite envoyé une alerte AWS Health, un e-mail et un dossier de support. Aucun n\'est dans CloudTrail, et personne ne les a lus ce soir-là.',
+    },
+    maria: {
+      en: '**Maria\'s side:** John called her at 18:30, blocked. She found a policy she did not know on his user and removed it to unblock him, without asking where it came from. CloudTrail had the answer: `sourceIPAddress: "AWS Internal"`, AWS itself had put it there. No ill intent, one field not read, and the key stayed valid all night.',
+      fr: '**Côté Maria :** John l\'appelle à 18 h 30, bloqué. Elle trouve sur son utilisateur une politique qu\'elle ne connaît pas et la retire pour le débloquer, sans chercher d\'où elle vient. CloudTrail avait la réponse : `sourceIPAddress: "AWS Internal"`, c\'est AWS lui-même qui l\'avait posée. Aucune malveillance, un champ non lu, et la clé est restée valide toute la nuit.',
     },
   };
 
   const STEPS = {
-    'night-whoami': { en: '"Whose key is this?" The first call after finding a key.', fr: '« À qui est cette clé ? » Le premier appel après avoir trouvé une clé.' },
-    'night-list': { en: 'Reconnaissance: which buckets exist?', fr: 'Reconnaissance : quels buckets existent ?' },
-    'night-policies': { en: 'What am I allowed to do? (IAM, logged in us-east-1)', fr: 'Qu\'ai-je le droit de faire ? (IAM, journalisé dans us-east-1)' },
+    'leak-push': { en: 'John pushes his export script to a **public** repository. `config.ini` holds his access key.', fr: 'John pousse son script d\'export dans un dépôt **public**. `config.ini` contient sa clé d\'accès.' },
+    'leak-quarantine': { en: '10 seconds later, AWS attaches `AWSCompromisedKeyQuarantineV3` to John. The record says `john`, but `sourceIPAddress` and `invokedBy` say `AWS Internal`.', fr: '10 secondes plus tard, AWS attache `AWSCompromisedKeyQuarantineV3` à John. L\'enregistrement dit `john`, mais `sourceIPAddress` et `invokedBy` disent `AWS Internal`.' },
+    'leak-whoami': { en: 'Four minutes after the push, someone tests the key from `203.0.113.77`, with Kali Linux: "whose key is this?"', fr: 'Quatre minutes après le push, quelqu\'un teste la clé depuis `203.0.113.77`, sous Kali Linux : « à qui est cette clé ? »' },
+    'leak-list-denied': { en: '…and is denied: the quarantine works.', fr: '…et se fait refuser : la quarantaine fonctionne.' },
+    'john-denied': { en: 'The same minute, at the office, John\'s script is denied too. Same key, two places.', fr: 'À la même minute, au bureau, le script de John est refusé lui aussi. Même clé, deux endroits.' },
+    'maria-looks': { en: 'John calls Maria. She opens his permissions and finds a policy she does not know.', fr: 'John appelle Maria. Elle ouvre ses permissions et trouve une politique qu\'elle ne connaît pas.' },
+    'maria-detach': { en: 'She removes it to **unblock** John. Nobody deactivates or replaces the key.', fr: 'Elle la retire pour **débloquer** John. Personne ne désactive ni ne remplace la clé.' },
+    'john-unblocked': { en: 'John\'s script works again. So does the key, for anyone who has it.', fr: 'Le script de John refonctionne. La clé aussi, pour quiconque la détient.' },
+    'night-whoami': { en: '03:07: the visitor is back. Does the key still work?', fr: '3 h 07 : le visiteur revient. La clé marche-t-elle encore ?' },
+    'night-list': { en: 'It does. Reconnaissance: which buckets exist?', fr: 'Oui. Reconnaissance : quels buckets existent ?' },
+    'night-policies': { en: 'What am I allowed to do? The quarantine is gone. (IAM, logged in us-east-1)', fr: 'Qu\'ai-je le droit de faire ? La quarantaine a disparu. (IAM, journalisé dans us-east-1)' },
     'night-createuser': { en: 'A backdoor user… denied. Least privilege at work.', fr: 'Un utilisateur porte dérobée… refusé. Le moindre privilège fonctionne.' },
     'night-createkey': { en: 'A key for the admin Maria… denied as well.', fr: 'Une clé pour l\'admin Maria… refusée aussi.' },
     'night-versioning': { en: 'Is there a safety net? Versioning is not enabled.', fr: 'Y a-t-il un filet de sécurité ? Le versioning n\'est pas activé.' },
@@ -250,21 +273,45 @@
     title: { en: 'What would have changed the story?', fr: 'Qu\'est-ce qui aurait changé l\'histoire ?' },
     cards: [
       {
-        icon: '🔑', tag: { en: 'Prevent', fr: 'Prévenir' },
-        title: { en: 'No long-term keys', fr: 'Pas de clés longue durée' },
-        text: { en: 'Short-lived credentials (IAM Identity Center, roles) expire. A leaked `AKIA…` key works until someone deactivates it. A policy can also require MFA: `aws:MultiFactorAuthPresent` is absent from calls signed with a long-term key.', fr: 'Des identifiants de courte durée (IAM Identity Center, rôles) expirent. Une clé `AKIA…` fuitée fonctionne jusqu\'à ce qu\'on la désactive. Une politique peut aussi exiger la MFA : `aws:MultiFactorAuthPresent` est absente des appels signés avec une clé longue durée.' },
-        code: 'aws iam list-access-keys --user-name john\naws iam get-access-key-last-used --access-key-id AKIAIOSFODNN7EXAMPLE',
+        icon: '🔍', tag: { en: 'Detect', fr: 'Détecter' },
+        title: { en: '`AWS Internal`: AWS itself acted', fr: '`AWS Internal` : AWS lui-même a agi' },
+        text: { en: 'For events originated by AWS, `sourceIPAddress` says `AWS Internal`, and `invokedBy` appears only when an AWS service made the call. Here `userIdentity` still said `john`: read every field. Alert on the quarantine itself, because the AWS Health alert, the email and the support case leave no CloudTrail record.', fr: 'Pour les événements émis par AWS, `sourceIPAddress` vaut `AWS Internal`, et `invokedBy` n\'apparaît que si un service AWS a fait l\'appel. Ici, `userIdentity` disait pourtant `john` : lisez tous les champs. Alertez sur la quarantaine elle-même, car l\'alerte AWS Health, l\'e-mail et le dossier de support ne laissent aucune trace dans CloudTrail.' },
+        code: '# EventBridge rule (IAM events arrive in us-east-1)\naws events put-rule --region us-east-1 --name key-quarantined \\\n  --event-pattern \'{"source":["aws.iam"],\n  "detail-type":["AWS API Call via CloudTrail"],\n  "detail":{"eventName":["AttachUserPolicy"],\n  "requestParameters":{"policyArn":[\n  {"wildcard":"*AWSCompromisedKeyQuarantine*"}]}}}\'',
+      },
+      {
+        icon: '🧯', tag: { en: 'Respond', fr: 'Répondre' },
+        title: { en: 'Keep the quarantine, kill the key', fr: 'Garder la quarantaine, couper la clé' },
+        text: { en: 'The policy says it: "Do NOT remove this policy", follow the support case. To unblock John the right way, an administrator deactivates the leaked key, gives John new credentials (short-lived ones), checks what the key did in every Region, deletes it, and only then removes the quarantine.', fr: 'La politique le dit : « Do NOT remove this policy », suivez le dossier de support. Pour débloquer John correctement, un administrateur désactive la clé fuitée, donne à John de nouveaux identifiants (de courte durée), vérifie ce que la clé a fait dans chaque Région, la supprime, et seulement ensuite retire la quarantaine.' },
+        code: 'aws iam update-access-key --user-name john \\\n  --access-key-id AKIAIOSFODNN7EXAMPLE --status Inactive\naws iam delete-access-key --user-name john \\\n  --access-key-id AKIAIOSFODNN7EXAMPLE\n# Last, once the key is gone:\naws iam detach-user-policy --user-name john \\\n  --policy-arn arn:aws:iam::aws:policy/AWSCompromisedKeyQuarantineV3',
+      },
+      {
+        icon: '🎭', tag: { en: 'Prevent', fr: 'Prévenir' },
+        title: { en: 'IAM roles, not keys in a script', fr: 'Des rôles IAM, pas des clés dans un script' },
+        text: { en: 'A script that runs on AWS (Lambda, EC2, CodeBuild) takes a role: temporary credentials that expire, nothing to commit. A person signs in with IAM Identity Center. A leaked `AKIA…` key works until someone deactivates it, and `aws:MultiFactorAuthPresent` is absent from every call it signs.', fr: 'Un script qui tourne sur AWS (Lambda, EC2, CodeBuild) prend un rôle : des identifiants temporaires qui expirent, rien à commiter. Une personne se connecte avec IAM Identity Center. Une clé `AKIA…` fuitée fonctionne jusqu\'à ce qu\'on la désactive, et `aws:MultiFactorAuthPresent` est absente de chaque appel qu\'elle signe.' },
+        code: '# A developer: short-lived credentials\naws configure sso --profile dev\naws sso login --profile dev\naws s3 ls --profile dev',
+      },
+      {
+        icon: '🔄', tag: { en: 'Prevent', fr: 'Prévenir' },
+        title: { en: 'Rotate, and hunt forgotten keys', fr: 'Rotation, et chasse aux clés oubliées' },
+        text: { en: 'If a long-term key must exist, rotate it and delete the unused ones. The AWS Config rule `access-keys-rotated` flags keys older than 90 days by default. The credential report gives the age and the last use of every key.', fr: 'Si une clé longue durée doit exister, faites-la tourner et supprimez celles qui ne servent plus. La règle AWS Config `access-keys-rotated` signale les clés de plus de 90 jours par défaut. Le rapport d\'identifiants donne l\'âge et la dernière utilisation de chaque clé.' },
+        code: 'aws iam generate-credential-report\naws iam get-credential-report --query Content \\\n  --output text | base64 -d\n# access_key_1_last_rotated, access_key_1_last_used_date',
+      },
+      {
+        icon: '🙈', tag: { en: 'Prevent', fr: 'Prévenir' },
+        title: { en: 'No secrets in code', fr: 'Pas de secrets dans le code' },
+        text: { en: 'GitHub push protection blocks a push that contains an AWS key; `git-secrets` does the same on the developer\'s machine. Deleting the commit afterwards does not take the key back: assume it was copied. With validity checks on, GitHub tests a found key with `GetCallerIdentity` (user agent `GHAS-AWS_KEYID-validation`).', fr: 'La push protection de GitHub bloque un push qui contient une clé AWS ; `git-secrets` fait de même sur le poste du développeur. Supprimer le commit ensuite ne reprend pas la clé : considérez qu\'elle a été copiée. Avec les validity checks activés, GitHub teste une clé trouvée avec `GetCallerIdentity` (user agent `GHAS-AWS_KEYID-validation`).' },
+        code: '# In each repository\ngit secrets --install\ngit secrets --register-aws\ngit secrets --scan',
       },
       {
         icon: '🛡️', tag: { en: 'Prevent', fr: 'Prévenir' },
         title: { en: 'Least privilege worked… partly', fr: 'Le moindre privilège a marché… en partie' },
         text: { en: '`CreateUser` and `CreateAccessKey` were denied: no backdoor. But a developer key could delete a production bucket. Separate accounts for production, and deny `s3:DeleteBucket` there.', fr: '`CreateUser` et `CreateAccessKey` ont été refusés : pas de porte dérobée. Mais une clé de développeur pouvait supprimer un bucket de production. Des comptes séparés pour la production, et un refus de `s3:DeleteBucket` là-bas.' },
-        code: '# Search the denied calls of the night (IAM lives in us-east-1)\naws cloudtrail lookup-events --region us-east-1 \\\n  --lookup-attributes AttributeKey=AccessKeyId,AttributeValue=AKIAIOSFODNN7EXAMPLE',
+        code: '# The denied calls of the night (IAM lives in us-east-1)\naws cloudtrail lookup-events --region us-east-1 \\\n  --lookup-attributes AttributeKey=AccessKeyId,AttributeValue=AKIAIOSFODNN7EXAMPLE',
       },
       {
         icon: '🚨', tag: { en: 'Detect', fr: 'Détecter' },
         title: { en: 'Amazon GuardDuty', fr: 'Amazon GuardDuty' },
-        text: { en: 'GuardDuty reads CloudTrail management events. Finding type `PenTest:IAMUser/KaliLinux`: "An API was invoked from a Kali Linux machine." An alert at 03:07 instead of a discovery at 08:49.', fr: 'GuardDuty lit les événements de gestion CloudTrail. Type de résultat `PenTest:IAMUser/KaliLinux` : « An API was invoked from a Kali Linux machine. » Une alerte à 3 h 07 au lieu d\'une découverte à 8 h 49.' },
+        text: { en: 'GuardDuty reads CloudTrail management events. Finding type `PenTest:IAMUser/KaliLinux`: "An API was invoked from a Kali Linux machine." An alert on Monday at 18:06, nine hours before the theft, instead of a discovery on Tuesday at 08:49.', fr: 'GuardDuty lit les événements de gestion CloudTrail. Type de résultat `PenTest:IAMUser/KaliLinux` : « An API was invoked from a Kali Linux machine. » Une alerte lundi à 18 h 06, neuf heures avant le vol, au lieu d\'une découverte mardi à 8 h 49.' },
         code: 'aws guardduty list-findings --detector-id <id> \\\n  --finding-criteria \'{"Criterion":{"type":{"Eq":["PenTest:IAMUser/KaliLinux"]}}}\'',
       },
       {
@@ -275,15 +322,9 @@
       },
       {
         icon: '♻️', tag: { en: 'Recover', fr: 'Récupérer' },
-        title: { en: 'Versioning, Object Lock, AWS Backup', fr: 'Versioning, Object Lock, AWS Backup' },
-        text: { en: 'The visitor checked versioning first. With versioning, deletes leave recoverable versions; Object Lock or a backup in another account survive even a stolen admin key.', fr: 'Le visiteur a d\'abord vérifié le versioning. Avec le versioning, une suppression laisse des versions récupérables ; Object Lock ou une sauvegarde dans un autre compte résistent même à une clé admin volée.' },
-        code: 'aws s3api put-bucket-versioning --bucket examplecorp-prod-invoices \\\n  --versioning-configuration Status=Enabled',
-      },
-      {
-        icon: '🧯', tag: { en: 'Respond', fr: 'Répondre' },
-        title: { en: 'First move: kill the key', fr: 'Premier geste : couper la clé' },
-        text: { en: 'Deactivate the key (reversible), check what else it did in every Region, then delete it and give John short-lived credentials.', fr: 'Désactiver la clé (réversible), vérifier ce qu\'elle a fait d\'autre dans chaque Région, puis la supprimer et donner à John des identifiants de courte durée.' },
-        code: 'aws iam update-access-key --user-name john \\\n  --access-key-id AKIAIOSFODNN7EXAMPLE --status Inactive',
+        title: { en: 'Versioning and MFA Delete', fr: 'Versioning et MFA Delete' },
+        text: { en: 'The visitor checked versioning first. With versioning, `aws s3 rb --force` only adds delete markers and the bucket deletion fails: not empty. MFA Delete then asks for the root user\'s MFA code to delete a version for good or to change versioning: John\'s key alone could not. Only the root user can enable it, with the CLI or the API (not the console). Object Lock or a backup in another account go further.', fr: 'Le visiteur a d\'abord vérifié le versioning. Avec le versioning, `aws s3 rb --force` ne pose que des marqueurs de suppression et la suppression du bucket échoue : il n\'est pas vide. MFA Delete exige ensuite le code MFA du root pour supprimer définitivement une version ou changer le versioning : la clé de John seule n\'y pouvait rien. Seul le root peut l\'activer, en CLI ou par l\'API (pas dans la console). Object Lock ou une sauvegarde dans un autre compte vont plus loin.' },
+        code: '# As the root user, with its MFA device\naws s3api put-bucket-versioning \\\n  --bucket examplecorp-prod-invoices \\\n  --versioning-configuration Status=Enabled,MFADelete=Enabled \\\n  --mfa "arn:aws:iam::111122223333:mfa/root-account-mfa-device 123456"',
       },
     ],
     point: { en: 'CloudTrail tells you which credentials acted, when, from where, and on what. Who held them is your conclusion.', fr: 'CloudTrail dit quels identifiants ont agi, quand, d\'où et sur quoi. Qui les tenait, c\'est à vous de le conclure.' },

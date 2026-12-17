@@ -218,6 +218,11 @@ table { border-collapse: collapse; width: 100%; }
 .step .line { display: flex; flex-wrap: wrap; gap: 0.2rem 0.5rem; align-items: baseline; }
 .step .caption { margin-top: 0.1rem; }
 .step .facts { font-size: 0.8rem; color: var(--muted); margin-top: 0.15rem; }
+.steps .act { font-weight: 700; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); margin-top: 0.5rem; opacity: 0.35; }
+.steps .act:first-child { margin-top: 0; }
+.steps .act.shown { opacity: 1; color: var(--accent); }
+.step.off-trail { border-style: dotted; border-color: var(--muted); background: transparent; }
+.epilogue p + p { margin-top: 0.6rem; }
 .compare { margin-bottom: 1rem; }
 .compare td.bad { font-weight: 600; }
 .epilogue { border-left: 4px solid var(--bad); }

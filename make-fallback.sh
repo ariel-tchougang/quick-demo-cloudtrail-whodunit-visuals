@@ -11,7 +11,7 @@ set -euo pipefail
 
 theme=light
 width=1366
-height=1100
+height=2100
 only=""
 
 usage() { sed -n '2,8p' "$0" | sed 's/^# \{0,1\}//'; exit "${1:-0}"; }
