@@ -73,7 +73,7 @@ courante, `H` affiche l'indice suivant sur la page Event history, `Début` revie
 | 2 | Event history ⭐ | 3-4 | Valeur = `DeleteBucket` → ouvrir les 3 lignes → cliquer sur `AKIAIOSFODNN7EXAMPLE` dans l'enregistrement | « Un attribut à la fois, comme la console. Quelle suppression est la nôtre ? Qui est `john`, vraiment ? » |
 | 3 | Accusation | 1 | Choisir qui, la clé, l'IP → Accuser | « Un rapport d'incident dit toujours : quelle identité, quels identifiants, d'où. » |
 | 4 | Révélation ⭐ | 2-3 | Étape suivante ×18, ou Lecture | Acte 1 : « La fuite, la quarantaine d'AWS en 10 secondes, un déblocage plein de bonnes intentions. » Acte 2 : « Qui suis-je, reconnaissance, élévation refusée, filet de sécurité vérifié, suppression. » |
-| 5 | Leçons | 1-2 | Lire une ou deux des 10 cartes | « `AWS Internal` veut dire qu'AWS a agi. Garder la quarantaine, couper la clé. Rôles, rotation, pas de secrets dans le code, MFA Delete, ou une bucket policy qui exige la MFA pour supprimer. » |
+| 5 | Leçons | 1-2 | Lire une ou deux des 11 cartes | « `AWS Internal` veut dire qu'AWS a agi. Garder la quarantaine, couper la clé. Rôles, rotation, pas de secrets dans le code, MFA Delete, ou une bucket policy qui exige la MFA ou un réseau connu pour supprimer. » |
 
 Ce que la salle voit sur la page Event history :
 
@@ -257,7 +257,8 @@ fichiers de logs, les trails d'organisation, les échecs de connexion, les champ
 - [Configurer MFA Delete](https://docs.aws.amazon.com/AmazonS3/latest/userguide/MultiFactorAuthenticationDelete.html)
   et la règle AWS Config [access-keys-rotated](https://docs.aws.amazon.com/config/latest/developerguide/access-keys-rotated.html)
 - [aws:MultiFactorAuthPresent](https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_condition-keys.html#condition-keys-multifactorauthpresent)
-  (pourquoi un Deny demande `BoolIfExists` : la clé est absente avec des clés d'accès longue durée)
+  (pourquoi un Deny demande `BoolIfExists` : la clé est absente avec des clés d'accès longue durée) et
+  [refuser l'accès selon l'IP source](https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_examples_aws_deny-ip.html)
 
 ## Sous le capot
 

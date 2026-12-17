@@ -71,7 +71,7 @@ Keyboard: `←` `→` pages, `1`-`5` jump (AZERTY works without Shift), `R` rese
 | 2 | Event history ⭐ | 3-4 | Value = `DeleteBucket` → open the 3 rows → click `AKIAIOSFODNN7EXAMPLE` in the record | "One attribute at a time, like the console. Which deletion is ours? Who is `john`, really?" |
 | 3 | Accusation | 1 | Pick who, key, IP → Accuse | "An incident report always says: which identity, which credentials, from where." |
 | 4 | Reveal ⭐ | 2-3 | Next step ×18, or Play | Act 1: "The leak, AWS's quarantine in 10 seconds, a well-meant unblock." Act 2: "Whoami, recon, escalation denied, safety net checked, delete." |
-| 5 | Lessons | 1-2 | Read one or two of the 10 cards | "`AWS Internal` means AWS acted. Keep the quarantine, kill the key. Roles, rotation, no secrets in code, MFA Delete, or a bucket policy that demands MFA for deletes." |
+| 5 | Lessons | 1-2 | Read one or two of the 11 cards | "`AWS Internal` means AWS acted. Keep the quarantine, kill the key. Roles, rotation, no secrets in code, MFA Delete, or a bucket policy that demands MFA or a known network for deletes." |
 
 What the class sees on the Event history page:
 
@@ -249,7 +249,8 @@ links below.
 - [Configuring MFA delete](https://docs.aws.amazon.com/AmazonS3/latest/userguide/MultiFactorAuthenticationDelete.html)
   and the AWS Config rule [access-keys-rotated](https://docs.aws.amazon.com/config/latest/developerguide/access-keys-rotated.html)
 - [aws:MultiFactorAuthPresent](https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_condition-keys.html#condition-keys-multifactorauthpresent)
-  (why a Deny needs `BoolIfExists`: the key is absent with long-term access keys)
+  (why a Deny needs `BoolIfExists`: the key is absent with long-term access keys) and
+  [denying access based on the source IP](https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_examples_aws_deny-ip.html)
 
 ## Under the hood
 
